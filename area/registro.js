@@ -20,7 +20,8 @@
   }
   const isAdmin = () => S.D && S.D.staff && S.D.staff.ruolo === "admin";
   function giorniLezione(c) {
-    const gg = (c && c.giorni || []).map(g => GGI[String(g).slice(0, 3).toLowerCase()]).filter(x => x != null);
+    let src = c && c.giorni && c.giorni.length ? c.giorni : (String(c && c.orario || "").toLowerCase().match(/\b(lun|mar|mer|gio|ven|sab|dom)\b/g) || []);
+    const gg = src.map(g => GGI[String(g).slice(0, 3).toLowerCase()]).filter(x => x != null);
     if (!gg.length || isAdmin()) return null;
     const out = [], t = new Date(); t.setHours(12, 0, 0, 0); const fest = {};
     for (let i = 0; i < 60; i++) { const d = new Date(t); d.setDate(t.getDate() - i); const y = d.getFullYear(); fest[y] = fest[y] || festivi(y);
