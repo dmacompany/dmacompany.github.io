@@ -9,6 +9,24 @@
   const stagioneMesi = () => { const t = new Date(), y = t.getMonth() >= 8 ? t.getFullYear() : t.getFullYear() - 1, out = [];
     for (let i = 0; i < 10; i++) { const m = (8 + i) % 12, yy = m >= 8 ? y : y + 1; out.push(yy + "-" + String(m + 1).padStart(2, "0")); } return out; };
   const meseNome = ym => { const [y, m] = ym.split("-"); return MESI_N[m - 1] + " " + y; };
+  /* giorni di lezione: l'istruttore puo' scrivere solo nei giorni del corso, festivi esclusi; la segreteria in qualsiasi giorno */
+  const GGI = { dom: 0, lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6 };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function festivi(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mese = Math.floor((h + l - 7 * m + 114) / 31), giorno = ((h + l - 7 * m + 114) % 31) + 1, pasquetta = new Date(y, mese - 1, giorno + 1);
+    return new Set(["01-01", "01-06", "04-25", "05-01", "06-02", "08-15", "11-01", "12-08", "12-25", "12-26"].map(x => y + "-" + x).concat([iso(pasquetta)]));
+  }
+  const isAdmin = () => S.D && S.D.staff && S.D.staff.ruolo === "admin";
+  function giorniLezione(c) {
+    const gg = (c && c.giorni || []).map(g => GGI[String(g).slice(0, 3).toLowerCase()]).filter(x => x != null);
+    if (!gg.length || isAdmin()) return null;
+    const out = [], t = new Date(); t.setHours(12, 0, 0, 0); const fest = {};
+    for (let i = 0; i < 60; i++) { const d = new Date(t); d.setDate(t.getDate() - i); const y = d.getFullYear(); fest[y] = fest[y] || festivi(y);
+      if (gg.includes(d.getDay()) && !fest[y].has(iso(d))) out.push(iso(d)); }
+    return out;
+  }
   const R = { vista: "reg", corso: null, data: oggi(), stato: {}, extra: [], carico: false, salvato: false, mese: oggi().slice(0, 7), riep: null, socio: false, pres: null, ass: false };
   S.reg = R;
 
@@ -17,7 +35,9 @@
   function corso() { return corsi().find(c => c.id === R.corso) || corsi()[0]; }
 
   async function carica() {
-    const c = corso(); if (!c) return; R.corso = c.id; R.carico = false; R.stato = {}; R.extra = []; render();
+    const c = corso(); if (!c) return; R.corso = c.id;
+    const ok = giorniLezione(c); if (ok && ok.length && !ok.includes(R.data)) R.data = ok[0];
+    R.carico = false; R.stato = {}; R.extra = []; render();
     try {
       const j = await sess({ tipo: "staff_registro", corso: c.id, data: R.data });
       if (!j.ok) throw new Error(j.errore);
@@ -51,7 +71,7 @@
     return `<div class="stack">
       <div class="cchips">${corsi().map(x => `<button type="button" class="kid" data-r="corso" data-id="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(x.nome)}</button>`).join("")}</div>
       <div class="card"><div class="top2"><div><h2 style="margin:0">${esc(c.nome)}</h2><p class="note" style="margin:2px 0 0">${esc([c.orario, c.ins, c.ass && "assistente " + c.ass].filter(Boolean).join(" · "))}</p></div>
-        <label class="dsel">Giorno <input type="date" value="${R.data}" max="${oggi()}" data-r="data"></label></div>
+        ${(() => { const ok = giorniLezione(c); return ok && ok.length ? `<label class="dsel">Lezione <select data-r="data">${ok.map(d => `<option value="${d}"${d === R.data ? " selected" : ""}>${fdata(d)}</option>`).join("")}</select></label>` : `<label class="dsel">Giorno <input type="date" value="${R.data}" max="${oggi()}" data-r="data"></label>`; })()}</div>
         ${R.salvato ? `<p class="note" style="margin:10px 0 0">Registro di ${fdata(R.data)} già salvato: puoi correggerlo.</p><div class="actions" style="margin-top:8px"><button type="button" class="btn ghost small${R.confC ? " danger" : ""}" data-r="canc">${R.confC ? "Tocca di nuovo per cancellare la lezione del " + fdata(R.data) : "Lezione inserita per errore? Cancellala"}</button></div>` : ""}
         <div class="plist" ${R.carico ? "" : 'aria-busy="true"'}>${R.carico ? (c.allievi || []).map(rigaAllievo).join("") + R.extra.map(rigaExtra).join("") : `<p class="note">Caricamento…</p>`}</div>
         ${R.carico ? `<div class="actions" style="margin-top:10px"><button type="button" class="btn ghost small" data-r="riga">+ Altra riga</button><button type="button" class="btn ghost small" data-r="tutti">Tutti presenti</button></div>` : ""}
@@ -163,7 +183,8 @@
     else if (a === "ass") { R.ass = true; render(); }
     else if (a === "assno") { R.ass = false; render(); }
     else if (a === "salva") {
-      const c = corso(), righe = [], manca = [];
+      const c = corso(), righe = [], manca = [], okg = giorniLezione(c);
+      if (okg && okg.length && !okg.includes(R.data)) { toast("Il " + fdata(R.data) + " non c'è lezione di " + c.nome + ": per un recupero scrivi alla segreteria"); return; }
       (c.allievi || []).forEach(al => { const k = al.id || "n:" + al.nome, st = R.stato[k]; if (st && st.s) righe.push({ socio: al.id || "", nominativo: al.nome, stato: st.s, nota: st.nota || "" }); else { manca.push(al.nome); righe.push({ socio: al.id || "", nominativo: al.nome, stato: "A", nota: (st && st.nota) || "" }); } });
       R.extra.filter(x => x.nome).forEach(x => { if (!x.s) manca.push(x.nome); righe.push({ socio: "", nominativo: x.nome, stato: x.s || "A", nota: x.nota || "" }); });
       if (manca.length && !b.dataset.ok) { R.confS = manca; render(); const sb = document.querySelector(".savebar.conf"); if (sb) sb.scrollIntoView({ block: "nearest" }); return; }
