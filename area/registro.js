@@ -37,7 +37,8 @@
 
   async function carica() {
     const c = corso(); if (!c) return; R.corso = c.id;
-    const ok = giorniLezione(c); if (ok && ok.length && !ok.includes(R.data)) R.data = ok[0];
+    if (R.rec && !R.rec.data) return; // recupero: prima va indicata la lezione recuperata e il giorno
+    const ok = giorniLezione(c); if (ok && ok.length && !ok.includes(R.data) && !(R.rec && R.rec.data === R.data)) R.data = ok[0];
     R.carico = false; R.stato = {}; R.extra = []; render();
     try {
       const j = await sess({ tipo: "staff_registro", corso: c.id, data: R.data });
@@ -72,9 +73,17 @@
     return `<div class="stack">
       <div class="cchips">${corsi().map(x => `<button type="button" class="kid" data-r="corso" data-id="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(x.nome)}</button>`).join("")}</div>
       <div class="card"><div class="top2"><div><h2 style="margin:0">${esc(c.nome)}</h2><p class="note" style="margin:2px 0 0">${esc([c.orario, c.ins, c.ass && "assistente " + c.ass].filter(Boolean).join(" · "))}</p></div>
-        ${(() => { const ok = giorniLezione(c); return ok && ok.length ? `<label class="dsel">Lezione <select data-r="data">${ok.map(d => `<option value="${d}"${d === R.data ? " selected" : ""}>${fdata(d)}</option>`).join("")}</select></label>` : `<label class="dsel">Giorno <input type="date" value="${R.data}" max="${oggi()}" data-r="data"></label>`; })()}</div>
+        ${(() => { const ok = giorniLezione(c); return ok && ok.length ? (R.rec ? `<span class="pill warn">Recupero</span>` : `<label class="dsel">Lezione <select data-r="data">${ok.map(d => `<option value="${d}"${d === R.data ? " selected" : ""}>${fdata(d)}</option>`).join("")}</select></label>`) : `<label class="dsel">Giorno <input type="date" value="${R.data}" max="${oggi()}" data-r="data"></label>`; })()}</div>
+        ${(() => { const ok = giorniLezione(c); if (!ok || !ok.length) return "";
+          if (!R.rec) return `<div class="actions" style="margin-top:8px"><button type="button" class="btn ghost small" data-r="rec">Recupero o lezione spostata</button></div>`;
+          const min = new Date(); min.setDate(min.getDate() - 60);
+          return `<div class="recbox" style="margin-top:10px;padding:10px 12px;border:1px dashed currentColor;border-radius:10px">
+            <label class="dsel" style="display:block">1. Quale lezione stai recuperando? <select data-r="recdi"><option value="">Scegli la lezione…</option>${ok.map(d => `<option value="${d}"${R.rec.di === d ? " selected" : ""}>${fdata(d)}</option>`).join("")}</select></label>
+            ${R.rec.di ? `<label class="dsel" style="display:block;margin-top:8px">2. In che giorno l'hai fatta? <input type="date" data-r="recdata" value="${R.rec.data || ""}" min="${iso(min)}" max="${oggi()}"></label>` : ""}
+            ${R.rec.di && R.rec.data ? `<p class="note" style="margin:8px 0 0">Registro del <b>${fdata(R.rec.data)}</b>, recupero della lezione di ${fdata(R.rec.di)}.</p>` : ""}
+            <div class="actions" style="margin-top:8px"><button type="button" class="btn ghost small" data-r="recno">Annulla recupero</button></div></div>`; })()}
         ${R.salvato ? `<p class="note" style="margin:10px 0 0">Registro di ${fdata(R.data)} già salvato: puoi correggerlo.</p><div class="actions" style="margin-top:8px"><button type="button" class="btn ghost small${R.confC ? " danger" : ""}" data-r="canc">${R.confC ? "Tocca di nuovo per cancellare la lezione del " + fdata(R.data) : "Lezione inserita per errore? Cancellala"}</button></div>` : ""}
-        <div class="plist" ${R.carico ? "" : 'aria-busy="true"'}>${R.carico ? (c.allievi || []).map(rigaAllievo).join("") + R.extra.map(rigaExtra).join("") : `<p class="note">Caricamento…</p>`}</div>
+        ${R.rec && !R.rec.data ? "" : `<div class="plist" ${R.carico ? "" : 'aria-busy="true"'}>${R.carico ? (c.allievi || []).map(rigaAllievo).join("") + R.extra.map(rigaExtra).join("") : `<p class="note">Caricamento…</p>`}</div>`}
         ${R.carico ? `<div class="actions" style="margin-top:10px"><button type="button" class="btn ghost small" data-r="riga">+ Altra riga</button><button type="button" class="btn ghost small" data-r="tutti">Tutti presenti</button></div>` : ""}
       </div>
       ${R.carico ? (R.confS ? `<div class="savebar conf" role="alertdialog" aria-label="Conferma assenti"><div><b>${R.confS.length} ${R.confS.length === 1 ? "allievo non segnato verrà salvato come assente" : "allievi non segnati verranno salvati come assenti"}:</b> <span>${esc(R.confS.join(", "))}</span></div><div class="actions"><button type="button" class="btn ghost small" data-r="salvano">Torna indietro</button><button type="button" class="btn" data-r="salva" data-ok="1">Salva</button></div></div>` : `<div class="savebar"><span><b>${pres}</b> present${pres === 1 ? "e" : "i"}</span><button type="button" class="btn" data-r="salva">Salva presenze</button></div>`) : ""}
@@ -178,18 +187,22 @@
     }
     else if (a === "riga") { R.extra.push({ nome: "", s: "" }); render(); }
     else if (a === "tutti") { (corso().allievi || []).forEach(al => { const k = al.id || "n:" + al.nome; if (!R.stato[k] || !R.stato[k].s) R.stato[k] = { s: "P", nota: "" }; }); render(); }
-    else if (a === "corso") { R.corso = b.dataset.id; R.carico = false; render(); }
+    else if (a === "corso") { R.corso = b.dataset.id; R.rec = null; R.carico = false; render(); }
+    else if (a === "rec") { R.rec = {}; R.salvato = false; R.carico = false; render(); }
+    else if (a === "recno") { R.rec = null; R.data = oggi(); R.carico = false; render(); }
     else if (a === "vista") { R.vista = b.dataset.id; if (R.vista === "riep") R.riep = null; render(); }
     else if (a === "socio") { R.socio = !R.socio; S.kid = (S.D.soci[0] || {}).id; render(); }
     else if (a === "ass") { R.ass = true; render(); }
     else if (a === "assno") { R.ass = false; render(); }
     else if (a === "salva") {
       const c = corso(), righe = [], manca = [], okg = giorniLezione(c);
-      if (okg && okg.length && !okg.includes(R.data)) { toast("Il " + fdata(R.data) + " non c'è lezione di " + c.nome + ": per un recupero scrivi alla segreteria"); return; }
+      const recOk = R.rec && R.rec.di && R.rec.data === R.data, tagRec = recOk ? "Recupero della lezione di " + fdata(R.rec.di) : "";
+      if (okg && okg.length && !okg.includes(R.data) && !recOk) { toast("Il " + fdata(R.data) + " non c'è lezione di " + c.nome + ": se è un recupero usa «Recupero o lezione spostata»"); return; }
       (c.allievi || []).forEach(al => { const k = al.id || "n:" + al.nome, st = R.stato[k]; if (st && st.s) righe.push({ socio: al.id || "", nominativo: al.nome, stato: st.s, nota: st.nota || "" }); else { manca.push(al.nome); righe.push({ socio: al.id || "", nominativo: al.nome, stato: "A", nota: (st && st.nota) || "" }); } });
       R.extra.filter(x => x.nome).forEach(x => { if (!x.s) manca.push(x.nome); righe.push({ socio: "", nominativo: x.nome, stato: x.s || "A", nota: x.nota || "" }); });
       if (manca.length && !b.dataset.ok) { R.confS = manca; render(); const sb = document.querySelector(".savebar.conf"); if (sb) sb.scrollIntoView({ block: "nearest" }); return; }
       R.confS = null;
+      if (tagRec) righe.forEach(r => { r.nota = r.nota ? r.nota + " · " + tagRec : tagRec; });
       b.disabled = true; b.textContent = "Salvataggio…";
       try { const j = await sess({ tipo: "staff_salva", corso: c.id, data: R.data, righe }); if (!j.ok) throw new Error(j.errore); toast("Presenze salvate: " + j.presenti + " presenti" + (manca.length ? ", " + manca.length + " assent" + (manca.length === 1 ? "e" : "i") : "")); R.salvato = true;
         (c.allievi || []).forEach(al => { const k = al.id || "n:" + al.nome; if (!R.stato[k] || !R.stato[k].s) R.stato[k] = { s: "A", nota: (R.stato[k] && R.stato[k].nota) || "" }; }); R.extra.forEach(x => { if (x.nome && !x.s) x.s = "A"; }); }
@@ -200,6 +213,8 @@
   document.addEventListener("change", e => {
     const t = e.target; if (!t.dataset || !t.dataset.r || !S.D) return;
     if (t.dataset.r === "data" && t.value) { R.confS = null; R.data = t.value; R.carico = false; render(); }
+    else if (t.dataset.r === "recdi" && R.rec) { R.rec.di = t.value; if (!t.value) R.rec.data = ""; render(); }
+    else if (t.dataset.r === "recdata" && R.rec && t.value) { if (t.value > oggi()) { toast("Il recupero si registra dopo averlo fatto"); render(); return; } R.rec.data = t.value; R.data = t.value; R.confS = null; R.carico = false; render(); }
     else if (t.dataset.r === "mese") { R.mese = t.value; R.riep = null; render(); }
   });
   document.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.r === "nome") R.extra[+t.dataset.i].nome = t.value; });
