@@ -39,9 +39,11 @@
     const c = corso(); if (!c) return; R.corso = c.id;
     if (R.rec && !R.rec.data) return; // recupero: prima va indicata la lezione recuperata e il giorno
     const ok = giorniLezione(c); if (ok && ok.length && !ok.includes(R.data) && !(R.rec && R.rec.data === R.data)) R.data = ok[0];
-    R.carico = false; R.stato = {}; R.extra = []; render();
+    R.carico = false; R.salvato = false; R.stato = {}; R.extra = []; R._giorno = oggi();
+    const tok = R._tok = (R._tok || 0) + 1, data = R.data; R._lk = c.id + "|" + data; render();
     try {
-      const j = await sess({ tipo: "staff_registro", corso: c.id, data: R.data });
+      const j = await sess({ tipo: "staff_registro", corso: c.id, data });
+      if (tok !== R._tok || R.corso !== c.id || R.data !== data) return; // risposta superata: nel frattempo e' cambiato corso o giorno
       if (!j.ok) throw new Error(j.errore);
       R.foto = j.foto || {};
       const ids = new Set((c.allievi || []).map(a => a.id || "n:" + a.nome));
@@ -50,10 +52,14 @@
         if (ids.has(key)) R.stato[key] = { s: r.stato, nota: r.nota };
         else R.extra.push({ nome: r.nominativo, s: r.stato, nota: r.nota });
       });
-      R.salvato = j.salvato; R.carico = true;
-    } catch (x) { if (x.message !== "sessione") toast("Registro non caricato, riprova"); }
-    render();
+      R.salvato = j.salvato; R.carico = true; R._lk = null;
+    } catch (x) { if (tok === R._tok && x.message !== "sessione") toast("Registro non caricato, riprova"); }
+    if (tok === R._tok) render();
   }
+  /* app riaperta dopo ore o giorni: si riparte dalla lezione piu' recente */
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && S.D && S.D.staff && R._giorno && R._giorno !== oggi() && !R.rec) { R.data = oggi(); R.carico = false; R._lk = null; render(); }
+  });
 
   function rigaAllievo(a) {
     const key = a.id || "n:" + a.nome, st = R.stato[key] || {}, s = st.s || "";
@@ -132,7 +138,7 @@
       <div class="actions">${S.D.staff.ruolo === "admin" ? `<a class="btn small" href="https://claude.ai/artifact/SRF5C4S43qhbRJQhzwS9Ur" target="_blank" rel="noopener">Apri AssoDesk</a>` : ""}${S.D.soci.length ? `<button class="btn ghost small" data-r="socio">Area socio</button>` : ""}<button class="btn ghost small" data-a="esci">Esci</button></div></div>
       <nav class="tabs" aria-label="Sezioni">${tabs.map(t => `<button class="tab" data-r="vista" data-id="${t[0]}" ${t[0] === R.vista ? 'aria-current="page"' : ""}>${t[1]}</button>`).join("")}</nav>
       ${R.vista === "riep" ? vRiep() : vReg()}</div>`;
-    if (R.vista === "reg" && !R.carico && !R._loading) { R._loading = true; carica().finally(() => R._loading = false); }
+    if (R.vista === "reg" && !R.carico && R._lk !== (corso() || {}).id + "|" + R.data) carica();
     if (R.vista === "riep" && R.riep === null && !R._rl) { R._rl = true; caricaRiep().finally(() => R._rl = false); }
   }
 
@@ -181,15 +187,15 @@
       if (!R.confC) { R.confC = true; render(); setTimeout(() => { if (R.confC) { R.confC = false; render(); } }, 6000); return; }
       R.confC = false; b.disabled = true;
       try { const j = await sess({ tipo: "staff_cancella", corso: c.id, data: R.data }); if (!j.ok) throw new Error(j.errore);
-        R.stato = {}; R.extra = []; R.salvato = false; R.carico = false; toast("Lezione del " + fdata(R.data) + " cancellata"); }
+        R.stato = {}; R.extra = []; R.salvato = false; R.carico = false; R._lk = null; toast("Lezione del " + fdata(R.data) + " cancellata"); }
       catch (x) { if (x.message === "tipo") toast("Funzione non ancora attiva: va pubblicata la nuova versione dello script"); else if (x.message !== "sessione") toast("Non riuscito (" + (x.message || "rete") + "), riprova"); }
       render();
     }
     else if (a === "riga") { R.extra.push({ nome: "", s: "" }); render(); }
     else if (a === "tutti") { (corso().allievi || []).forEach(al => { const k = al.id || "n:" + al.nome; if (!R.stato[k] || !R.stato[k].s) R.stato[k] = { s: "P", nota: "" }; }); render(); }
-    else if (a === "corso") { R.corso = b.dataset.id; R.rec = null; R.carico = false; render(); }
-    else if (a === "rec") { R.rec = {}; R.salvato = false; R.carico = false; render(); }
-    else if (a === "recno") { R.rec = null; R.data = oggi(); R.carico = false; render(); }
+    else if (a === "corso") { R.corso = b.dataset.id; R.rec = null; R.carico = false; R._lk = null; render(); }
+    else if (a === "rec") { R.rec = {}; R.salvato = false; R.carico = false; R._lk = null; render(); }
+    else if (a === "recno") { R.rec = null; R.data = oggi(); R.carico = false; R._lk = null; render(); }
     else if (a === "vista") { R.vista = b.dataset.id; if (R.vista === "riep") R.riep = null; render(); }
     else if (a === "socio") { R.socio = !R.socio; S.kid = (S.D.soci[0] || {}).id; render(); }
     else if (a === "ass") { R.ass = true; render(); }
