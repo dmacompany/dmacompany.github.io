@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /area/
 Disallow: /registro/
+Disallow: /assodesk/
 Disallow: /anteprima/
 Disallow: /prova.html
 Sitemap: https://dmacompany.it/sitemap.xml
