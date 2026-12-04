@@ -1,0 +1,2 @@
+{"name":"AssoDesk","short_name":"AssoDesk","start_url":"/assodesk/?apri=1","scope":"/assodesk/","display":"browser","background_color":"#E62C45","theme_color":"#E62C45",
+"icons":[{"src":"/assodesk/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/assodesk/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/assodesk/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
