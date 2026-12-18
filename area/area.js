@@ -116,7 +116,7 @@ function vSaggio(s){const g=s.saggio;if(!g)return"";const nt=String(g.nota||"");
     <p class="note" style="margin:10px 0 0">Dopo il bonifico carica la ricevuta qui sotto, scrivendo «saggio» nella nota.</p>`:`<div class="alert ok" style="margin-top:8px"><b>Quota del saggio pagata</b>Ci vediamo sul palco!</div>`}</div>`}
 function vDivisa(s){const g=s.divisa;if(!g||!(g.quota>0))return"";const caus=("Divisa "+s.nome).replace(/\s+/g," ");
   return `<div class="card"><h2>Contributo divisa</h2>
-   <div class="row"><div class="t"><b>Contributo acquisto divisa</b><span>${g.residuo>0?"entro il "+esc(fd(g.scad)):""}</span></div><span class="num">${eur(g.quota)}</span></div>
+   <div class="row"><div class="t"><b>Contributo acquisto divisa</b><span>${g.residuo>0&&g.scad?"entro il "+esc(fd(g.scad)):""}</span></div><span class="num">${eur(g.quota)}</span></div>
    ${g.residuo>0?`${S.D.carta?`<div class="paga2"><button class="btn" data-a="pagaDv">Paga con carta · ${eur(g.residuo)}</button><button class="btn${S.bonDv?" on":""}" data-a="bonifDv">Paga con bonifico</button></div>`:""}
     <div class="box" style="margin-top:10px"${S.D.carta&&!S.bonDv?" hidden":""}><dl><dt>Bonifico a</dt><dd>${esc(S.D.intestatario)}</dd><dt>IBAN</dt><dd class="mono">${esc(String(S.D.iban).replace(/(.{4})/g,"$1 ").trim())}</dd><dt>Importo</dt><dd>${eur(g.residuo)}</dd><dt>Causale</dt><dd>${esc(caus)}</dd></dl>
     <div class="actions" style="margin-top:12px"><button class="btn ghost small" data-a="copy" data-t="${esc(String(S.D.iban).replace(/\s/g,""))}">Copia IBAN</button><button class="btn ghost small" data-a="copy" data-t="${esc(caus)}">Copia causale</button></div>
