@@ -114,6 +114,13 @@ function vSaggio(s){const g=s.saggio;if(!g)return"";const nt=String(g.nota||"");
     <div class="box" style="margin-top:10px"><dl><dt>Bonifico a</dt><dd>${esc(S.D.intestatario)}</dd><dt>IBAN</dt><dd class="mono">${esc(String(S.D.iban).replace(/(.{4})/g,"$1 ").trim())}</dd><dt>Causale</dt><dd>${esc(caus)}</dd></dl>
     <div class="actions" style="margin-top:12px"><button class="btn ghost small" data-a="copy" data-t="${esc(String(S.D.iban).replace(/\s/g,""))}">Copia IBAN</button><button class="btn ghost small" data-a="copy" data-t="${esc(caus)}">Copia causale</button></div></div>
     <p class="note" style="margin:10px 0 0">Dopo il bonifico carica la ricevuta qui sotto, scrivendo «saggio» nella nota.</p>`:`<div class="alert ok" style="margin-top:8px"><b>Quota del saggio pagata</b>Ci vediamo sul palco!</div>`}</div>`}
+function vDivisa(s){const g=s.divisa;if(!g||!(g.quota>0))return"";const caus=("Divisa "+s.nome).replace(/\s+/g," ");
+  return `<div class="card"><h2>Contributo divisa</h2>
+   <div class="row"><div class="t"><b>Contributo acquisto divisa</b><span>${g.residuo>0?"entro il "+esc(fd(g.scad)):""}</span></div><span class="num">${eur(g.quota)}</span></div>
+   ${g.residuo>0?`${S.D.carta?`<div class="paga2"><button class="btn" data-a="pagaDv">Paga con carta · ${eur(g.residuo)}</button><button class="btn${S.bonDv?" on":""}" data-a="bonifDv">Paga con bonifico</button></div>`:""}
+    <div class="box" style="margin-top:10px"${S.D.carta&&!S.bonDv?" hidden":""}><dl><dt>Bonifico a</dt><dd>${esc(S.D.intestatario)}</dd><dt>IBAN</dt><dd class="mono">${esc(String(S.D.iban).replace(/(.{4})/g,"$1 ").trim())}</dd><dt>Importo</dt><dd>${eur(g.residuo)}</dd><dt>Causale</dt><dd>${esc(caus)}</dd></dl>
+    <div class="actions" style="margin-top:12px"><button class="btn ghost small" data-a="copy" data-t="${esc(String(S.D.iban).replace(/\s/g,""))}">Copia IBAN</button><button class="btn ghost small" data-a="copy" data-t="${esc(caus)}">Copia causale</button></div>
+    <p class="note" style="margin:10px 0 0">Dopo il bonifico carica la ricevuta qui sotto, scrivendo «divisa» nella nota.</p></div>`:`<div class="alert ok" style="margin-top:8px"><b>Contributo divisa pagato</b>Grazie!</div>`}</div>`}
 /* quote in arrivo pagabili in anticipo con carta: l'importo lo ricalcola lo script dai dati pubblicati */
 function prossime(s){return (s.mesi||[]).filter(m=>m.s==="next"&&m.v>(m.p||0))}
 function anticipoCard(s){const P=prossime(s);if(!S.D.carta||!P.length)return"";const base=+s.daPagare||0;
@@ -127,6 +134,7 @@ function vPag(){const s=kid(),caus="Quota "+(dovuti(s).map(m=>MESI[m.m]).join(" 
    <p class="note" style="margin:10px 0 0">Puoi pagare anche in contanti in segreteria.</p></div>`:`<div class="alert ok"><b>${s.saggio&&s.saggio.residuo>0?"Quote dei corsi in regola":"Nessuna quota da pagare"}</b>${s.credito>0?"Hai già versato "+eur(s.credito)+" per i prossimi mesi.":s.saggio&&s.saggio.residuo>0?"Qui sotto trovi la quota del saggio.":"Sei in regola con i pagamenti."}</div>`}
   ${anticipoCard(s)}
   ${vSaggio(s)}
+  ${vDivisa(s)}
   <div class="card"><h2>Hai fatto un bonifico?</h2><p class="note" style="margin:0 0 10px">Carica la ricevuta, anche uno screenshot dell'app della banca. La segreteria verifica l'accredito e la ricevuta dell'associazione compare qui entro 5 giorni.</p>
    <div class="drop"><input type="file" id="fRic" accept="image/*,application/pdf"><input type="text" id="fImp" inputmode="decimal" placeholder="Importo versato (€)"><input type="text" id="fNota" placeholder="Per quale mese (facoltativo)">
    <div class="actions" style="justify-content:center;margin-top:12px"><button class="btn small" data-a="sendRic">Invia la ricevuta</button></div></div></div>
@@ -228,6 +236,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
     case"kid":S.kid=b.dataset.id;render();break;
     case"esci":esci();break;
     case"paga":{const s=kid(),t0=b.textContent;b.disabled=true;b.textContent="Apertura del pagamento…";try{const j=await sess({tipo:"area_paga",socioId:s.id,extra:b.dataset.x||0});if(!j.ok){const e=new Error(j.errore);e.det=j.dettaglio;throw e}location.href=j.url;return}catch(x){if(x.message!=="sessione")toast(x.message==="nulla"?"Non risultano quote da pagare":"Pagamento con carta non disponibile ora: riprova o usa il bonifico"+(x.det?" ("+String(x.det).slice(0,160)+")":""))}b.disabled=false;b.textContent=t0;break}
+    case"bonifDv":S.bonDv=!S.bonDv;render();break;
+    case"pagaDv":{const s=kid(),t0=b.textContent;b.disabled=true;b.textContent="Apertura del pagamento…";try{const j=await sess({tipo:"area_paga",socioId:s.id,cosa:"divisa"});if(!j.ok){const e=new Error(j.errore);e.det=j.dettaglio;throw e}location.href=j.url;return}catch(x){if(x.message!=="sessione")toast(x.message==="nulla"?"Nessun contributo divisa da pagare":"Pagamento con carta non disponibile ora: riprova o usa il bonifico"+(x.det?" ("+String(x.det).slice(0,160)+")":""))}b.disabled=false;b.textContent=t0;break}
     case"pagaSg":{const s=kid(),t0=b.textContent;b.disabled=true;b.textContent="Apertura del pagamento…";try{const j=await sess({tipo:"area_paga",socioId:s.id,cosa:"saggio",opz:b.dataset.o});if(!j.ok){const e=new Error(j.errore);e.det=j.dettaglio;throw e}location.href=j.url;return}catch(x){if(x.message!=="sessione")toast(x.message==="nulla"?"Nessuna quota del saggio da pagare":"Pagamento con carta non disponibile ora: riprova o usa il bonifico"+(x.det?" ("+String(x.det).slice(0,160)+")":""))}b.disabled=false;b.textContent=t0;break}
     case"fotoDel":{const s=kid();try{const j=await sess({tipo:"area_foto",socioId:s.id,azione:"togli"});if(!j.ok)throw 0;s.foto="";s.fotoReg=false;render();toast("Foto tolta")}catch(x){toast("Non riuscito, riprova")}break}
     case"copy":try{await navigator.clipboard.writeText(b.dataset.t);toast("Copiato")}catch(x){toast(b.dataset.t)}break;
