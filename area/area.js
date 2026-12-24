@@ -86,6 +86,9 @@ const SOCIAL=[
   {n:"YouTube",u:"https://www.youtube.com/@dmacompanynapoli",p:'<path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9L15.5 12z"/>'}
 ];
 function socialCard(){return `<div class="card"><h2>Seguici sui nostri canali</h2><p class="note" style="margin:0 0 12px">Foto delle lezioni, avvisi e tutto sul saggio.</p><div class="actions" style="flex-wrap:wrap;gap:8px">${SOCIAL.map(x=>`<a class="btn ghost small" href="${x.u}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${x.p}</svg>${x.n}</a>`).join("")}</div></div>`}
+const BACHECA={id:"natale2026",dal:"2026-12-24",al:"2027-01-07",img:"/area/img/auguri-natale-2026.jpg",alt:"DMA COMPANY augura Buon Natale",testo:"In questi giorni di festa vogliamo ringraziarvi per l'entusiasmo, la fiducia e l'energia con cui ogni giorno riempite le nostre sale.\nVedervi crescere, lezione dopo lezione, è il regalo più bello che potessimo ricevere.\n\nAuguri di un sereno Natale 🎄✨",firma:"Salvatore e Roberta · DMA COMPANY"};
+function vBacheca(){const b=BACHECA,o=new Date(),oggi=o.getFullYear()+"-"+String(o.getMonth()+1).padStart(2,"0")+"-"+String(o.getDate()).padStart(2,"0");if(!b||oggi<b.dal||oggi>b.al||store.get("ar.bch")===b.id)return"";
+  return `<div class="card" style="padding:0;overflow:hidden"><img src="${esc(b.img)}" alt="${esc(b.alt)}" style="display:block;width:100%;height:auto"><div style="padding:16px 18px"><p style="margin:0 0 10px;white-space:pre-line">${esc(b.testo)}</p><p style="margin:0;font-weight:700">${esc(b.firma)}</p><div style="margin-top:12px;text-align:right"><button class="btn ghost small" data-a="bchOk">Chiudi</button></div></div></div>`}
 function vHome(){const s=kid(),av=[],dv=dovuti(s);
   if(s.daPagare>0)av.push(`<div class="alert"><b>Da pagare: ${eur(s.daPagare)}</b>${dv.length?"Quota di "+dv.map(m=>MESI[m.m]).join(", ")+(s.tess.dovuta>s.tess.pagata?" e quota associativa":"")+". ":""}<a href="#" data-a="go" data-id="pag">Paga o carica la ricevuta</a></div>`);
   if(s.saggio&&!(s.saggio.scaduto>0)){const g=s.saggio,lk=g.link?`<a href="${esc(g.link)}" target="_blank" rel="noopener">Leggi la comunicazione</a>`:"";av.push(`<div class="alert ok"><b>${esc(String(g.titolo||"Saggio di fine anno").replace(/^./,c=>c.toUpperCase()))}</b>${g.residuo>0?`Quota di partecipazione ${eur(g.residuo)} da versare. ${lk}${lk?" · ":""}<a href="#" data-a="go" data-id="pag">Vai ai pagamenti</a>`:(g.quota>0?"Quota pagata. ":"")+lk}</div>`)}
@@ -93,7 +96,7 @@ function vHome(){const s=kid(),av=[],dv=dovuti(s);
   if(s.saggio&&s.saggio.scaduto>0)av.push(`<div class="alert"><b>Saggio di fine anno: ${eur(s.saggio.scaduto)} da versare</b>La scadenza è passata. <a href="#" data-a="go" data-id="pag">Paga ora</a></div>`);
   if(s.cert.stato!=="ok")av.push(`<div class="alert"><b>${s.cert.scad?(s.cert.stato==="warn"?"Il certificato medico scade il ":"Il certificato medico è scaduto il ")+fd(s.cert.scad):"Certificato medico mancante"}</b>Caricalo per continuare a frequentare. <a href="#" data-a="go" data-id="doc">Carica il certificato</a></div>`);
   if(!av.length)av.push(`<div class="alert ok"><b>Tutto in regola</b>Pagamenti e certificato medico sono a posto.</div>`);
-  return `<div class="stack">${av.join("")}<div class="grid2">
+  return `<div class="stack">${vBacheca()}${av.join("")}<div class="grid2">
    <div class="card"><h2>Iscrizione di ${esc(nomeP(s))}</h2><dl><dt>Stato</dt><dd><span class="pill ok">socio · stagione ${esc(S.D.stagione)}</span></dd>${s.tessera?`<dt>Tessera ACSI</dt><dd>${esc(s.tessera)}</dd>`:""}<dt>Certificato</dt><dd>${certTxt(s.cert)}${s.cert.scad?" "+fd(s.cert.scad):""}</dd></dl></div>
    <div class="card"><h2>Corsi</h2>${(s.corsi||[]).length?s.corsi.map(c=>`<div class="row"><div class="t"><b>${esc(c.area)}</b><span>${esc(c.corso)}</span></div></div>`).join(""):`<p class="note" style="margin:0">${s.esente?"Staff: nessuna quota dovuta.":"Nessun corso registrato."}</p>`}</div></div>
    ${window.Reg?Reg.sociCard(s):""}
@@ -233,6 +236,7 @@ function leggiFile(inp){return new Promise((ok,ko)=>{const f=inp&&inp.files&&inp
 async function invio(b,fn,okMsg){b.disabled=true;const t=b.textContent;b.textContent="Invio…";try{await fn();toast(okMsg);render()}catch(x){if(x.message!=="sessione")toast(x.message==="grande"?"File troppo grande (massimo 8 MB)":x.message==="nofile"?"Scegli prima il file":"Invio non riuscito, riprova")}finally{b.disabled=false;b.textContent=t}}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b||!S.D&&b.dataset.a!=="esci")return;const a=b.dataset.a;if(b.tagName==="A")e.preventDefault();
   switch(a){
+    case"bchOk":store.set("ar.bch",BACHECA.id);render();break;
     case"go":S.view=b.dataset.id;render();window.scrollTo(0,0);break;
     case"kid":S.kid=b.dataset.id;render();break;
     case"esci":esci();break;
