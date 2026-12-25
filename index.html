@@ -2,6 +2,7 @@
 
 <title>DMA COMPANY</title><meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="/fonts/montserrat.css">
+<script>if(new Date()<new Date(2027,0,8))document.documentElement.classList.add("xmas")</script>
 <style>
 :root{--ink:#17141A;--ink2:#5B5560;--bg:#FFFFFF;--bg2:#F7F3F3;--line:#E8E1E2;--rose:#E62C45;--rose-d:#C81E35;--on-rose:#FFFFFF;--bar:#0E0E10;--on-bar:#FFFFFF;--hero:#141012;--card:#FFFFFF}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#F3EEEF;--ink2:#B9B0B3;--bg:#141214;--bg2:#1C191B;--line:#2E2A2C;--card:#1E1B1D;--rose-d:#FF6B7D}}
@@ -139,6 +140,16 @@ footer .partner{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wr
  .top .soc a{width:42px}
  .top .wrap{flex-wrap:nowrap}.top .info{flex-direction:column;gap:2px;font-size:12px}
 }
+.xhero{display:none}html.xmas .hero{display:none}
+html.xmas .xhero{display:grid;place-items:center;text-align:center;min-height:max(560px,56.3vw);background:#cfe3f7 url(natale-2026.jpg) center/cover no-repeat;padding:40px 16px}
+.xhero .in{max-width:min(560px,44vw);color:#0f2a52}
+.xhero .kick{text-transform:uppercase;letter-spacing:.3em;font-size:13px;font-weight:700;color:#c8102e}
+.xhero h1{margin:12px 0 16px;font-weight:800;text-transform:uppercase;font-size:clamp(30px,4.6vw,60px);line-height:1.04;color:#0f2a52}
+.xhero p{margin:0 auto 14px;font-size:clamp(15px,1.45vw,19px);line-height:1.55;font-weight:500}
+.xhero .firma{font-weight:700;margin-bottom:26px}
+.xhero .btn{margin:4px}.xhero .btn.ghost{color:#0f2a52;border-color:#0f2a52;margin-left:4px}.xhero .btn.ghost:hover{background:#0f2a52;color:#fff}
+@media (max-width:760px){html.xmas .xhero{min-height:0;background-size:100% auto;background-position:center top;padding:calc(56.3vw + 22px) 16px 56px;background-color:#e8f1fb}.xhero .in{max-width:none}}
+
 </style>
 <div id="root" data-acc="#E62C45">
 
@@ -161,6 +172,13 @@ footer .partner{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wr
  <button class="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div></header>
 
+<div class="xhero" id="natale"><div class="in">
+  <div class="kick">DMA COMPANY · Buone feste</div>
+  <h1>Auguri di<br>buon Natale</h1>
+  <p>In questi giorni di festa vogliamo ringraziarvi per l'entusiasmo, la fiducia e l'energia con cui ogni giorno riempite le nostre sale. Vedervi sempre più presenti, lezione dopo lezione, è il regalo più bello che potessimo ricevere.</p>
+  <p class="firma">Salvatore e Roberta</p>
+  <a class="btn" href="https://wa.me/393383787702?text=Ciao%20DMA%20COMPANY%21%20Vorrei%20prenotare%20una%20lezione%20di%20prova." target="_blank" rel="noopener">Prenota una prova su WhatsApp</a><a class="btn ghost" href="#iscrizioni">Iscriviti online</a>
+</div></div>
 <div class="hero" id="home">
  <div class="in">
   <div class="kick">Scuola di danza a Napoli · Stagione 2026 / 2027</div>
